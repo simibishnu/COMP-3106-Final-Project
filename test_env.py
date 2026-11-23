@@ -1,7 +1,10 @@
+from pathlib import Path
+
 from parser.parser import load_puzzle, load_answer
 from env.env import PQLQueensEnv
 
 #test using 170.txt
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 def save_solution_to_file(env, filepath):
     formatted_grid = env.formatted_solution()
@@ -10,8 +13,8 @@ def save_solution_to_file(env, filepath):
             f.write(",".join(row)+"\n")
 
 def test():
-    puzzle_grid = load_puzzle(r"puzzles\puzzle_text\problems\170.txt")
-    answer_grid = load_answer(r"puzzles\puzzle_text\answers\170.txt")
+    puzzle_grid = load_puzzle(PROJECT_ROOT / "puzzles" / "puzzle_text" / "problems" / "170.txt")
+    answer_grid = load_answer(PROJECT_ROOT / "puzzles" / "puzzle_text" / "answers" / "170.txt")
 
     #the puzzle grid should be 8x8
     assert len(puzzle_grid) == 8 and len(puzzle_grid[0]) == 8, "puzzle is a 8x8 grid"
