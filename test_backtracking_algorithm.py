@@ -11,6 +11,24 @@ PROBLEMS_DIR = PROJECT_ROOT / "puzzles" / "puzzle_text" / "problems"
 ANSWERS_DIR = PROJECT_ROOT / "puzzles" / "puzzle_text" / "answers"
 
 class BacktrackingAlgorithmTests(unittest.TestCase):
+    def test_on_step_reports_placements_and_backtracks(self):
+        solution = PuzzleSolution([[0, 1], [0, 1]])
+        agent = SolverAgent(solution.N, solution.num_regions)
+        environment = PuzzleEnvironment(solution, agent)
+        steps = []
+        solved = solve_puzzle(
+            agent,
+            environment,
+            on_step=lambda action, position, board: steps.append(
+                (action, position, board)
+            ),
+        )
+        self.assertFalse(solved)
+        self.assertEqual([step[0] for step in steps], ["place", "remove", "place", "remove"])
+        self.assertEqual(steps[0][2], [[1, 0], [0, 0]])
+        self.assertEqual(steps[1][2], [[0, 0], [0, 0]])
+        self.assertEqual(agent.queen_grid, [[0, 0], [0, 0]])
+
     def test_solves_all_text_puzzles(self):
         problem_paths = sorted(PROBLEMS_DIR.glob("*.txt"), key=lambda path: int(path.stem))
         self.assertTrue(problem_paths, f"No puzzle files found in {PROBLEMS_DIR}")
