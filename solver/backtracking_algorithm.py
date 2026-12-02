@@ -136,7 +136,7 @@ def candidate_sort_key(scores: dict, mode: str) -> tuple:
     Returns a tuple of values to sort by, in order of priority.
     """
 
-    #should solve_puzzle use has_feasible_completion or has_feasible_completion_with_state?
+    #In "combined" mode, prioritize candidates that maintain a feasible completion and reveal more information
     if mode == "combined":
         return (
             scores["is_completable"],
