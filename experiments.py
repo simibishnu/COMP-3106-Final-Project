@@ -15,7 +15,7 @@ RESULTS_DIR = PROJECT_ROOT / "results"
 
 problem_paths = sorted(PROBLEMS_DIR.glob("*.txt"), key=lambda path: int(path.stem))
 
-def run_experiment(problem_paths, mode, alpha=0.5):
+def run_experiment(problem_paths, mode):
 
     results = []
     
@@ -29,39 +29,22 @@ def run_experiment(problem_paths, mode, alpha=0.5):
         env = PuzzleEnvironment(solution, agent)
 
         stats = {
-            "attempted_scores": [],
             "recursive_calls": 0,
             "candidate_evaluations": 0,
             "branches_pruned": 0,
             "branches_failed": 0,
             "max_depth": 0,
             "heuristic_time": 0.0,
-            "dead_ends": 0,
             "unsuccessful_states": 0
         }
 
         start_time = time.perf_counter()
         
-        solved = solve_puzzle(agent, env, mode, alpha, stats)
+        solved = solve_puzzle(agent, env, mode, stats)
         
         execution_time = time.perf_counter() - start_time
 
         metrics = agent.get_metrics()
-
-        scores = stats["attempted_scores"]
-        
-        if scores:
-            avg_information = sum(
-                s["information_gained"] for s in scores
-            ) / len(scores)
-
-            avg_safety = sum(
-                s["safety"] for s in scores
-            )/len(scores)
-
-        else:
-            avg_information = 0
-            avg_safety = 0
 
         information_revealed = sum(
             sum(row) for row in agent.visible_regions
@@ -82,10 +65,7 @@ def run_experiment(problem_paths, mode, alpha=0.5):
             "branches_failed": stats["branches_failed"],
             "max_depth": stats["max_depth"],
             "heuristic_time": stats["heuristic_time"],
-            "dead_ends": stats["dead_ends"],
             "unsuccessful_states": stats["unsuccessful_states"],
-            "avg_information_score": avg_information,
-            "avg_safety_score": avg_safety 
         }
 
         results.append(puzzle_result)
@@ -93,21 +73,12 @@ def run_experiment(problem_paths, mode, alpha=0.5):
     return results
 
     
-def run_heuristic_experiments(problem_paths, alpha=0.5):
+def run_heuristic_experiments(problem_paths):
     return {
         "safety": run_experiment(problem_paths, "safety"),
         "information": run_experiment(problem_paths, "information"),
-        "combined": run_experiment(problem_paths, "combined", alpha)
+        "combined": run_experiment(problem_paths, "combined")
     }
-
-def run_alpha_experiments(problem_paths):
-
-    results = {}
-
-    for alpha in [0.00, 0.25, 0.50, 0.75, 1.00]:
-        results[f"{alpha}"] = run_experiment(problem_paths, "combined", alpha)
-
-    return results
 
 def calculate_summary_metrics(total, solved_count, puzzle_results):
 
@@ -155,9 +126,6 @@ def calculate_summary_metrics(total, solved_count, puzzle_results):
         "avg_heuristic_time": statistics.mean(
             r["heuristic_time"] for r in puzzle_results
         ),
-        "avg_dead_ends": statistics.mean(
-            r["dead_ends"] for r in puzzle_results
-        ),
         "unsuccessful_states": statistics.mean(
             r["unsuccessful_states"] for r in puzzle_results
         )
@@ -195,26 +163,6 @@ def save_heuristic_summary_to_csv(results, filename):
 
     save_results_to_csv(summary, filename)
 
-def save_alpha_summary_to_csv(results, filename):
-    summary = []
-    for alpha, puzzle_results in results.items():
-        total = len(puzzle_results)
-        
-        if total == 0:
-            continue
-        
-        solved_count = sum(
-            result["solved"] for result in puzzle_results
-        )
-
-        summary_metrics = calculate_summary_metrics(total, solved_count, puzzle_results)
-        alpha_summary = {"alpha": alpha}
-        alpha_summary.update(summary_metrics)
-        summary.append(alpha_summary)
-
-    save_results_to_csv(summary, filename)
-
-    
 def main():
     heuristic_results = run_heuristic_experiments(problem_paths)
 
@@ -224,15 +172,6 @@ def main():
 
     heuristic_summary_filename = RESULTS_DIR / "heuristic_summary.csv"
     save_heuristic_summary_to_csv(heuristic_results, heuristic_summary_filename)
-
-    alpha_results = run_alpha_experiments(problem_paths)
-
-    for alpha, puzzle_results in alpha_results.items():
-        alpha_results_filename = RESULTS_DIR / f"{alpha}_results.csv"
-        save_results_to_csv(puzzle_results, alpha_results_filename)
-
-    alpha_summary_filename = RESULTS_DIR / "alpha_summary.csv"
-    save_alpha_summary_to_csv(alpha_results, alpha_summary_filename)
 
 if __name__ == "__main__":
     main()
