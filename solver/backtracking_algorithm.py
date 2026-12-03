@@ -340,78 +340,15 @@ def evaluate_safety(
 
     return total_feasible, min_feasible, feasible_counts, is_completable
 
-def evaluate_information_usefulness(agent: SolverAgent, r: int, c: int) -> float:
-    """
-    Estimate how much newly revealed information could reduce remaining row and
-    column domains, using only the agent's currently known board state.
-
-    Returns an estimate of the information gained by revealing a cell.
-    """
-    
-    #calculates the number of newly revealed cells in the 3x3 neighborhood of (r, c)
-    newly_visible = [
-        (nr, nc)
-        for nr in range(max(0, r - 1), min(agent.N, r + 2))
-        for nc in range(max(0, c - 1), min(agent.N, c + 2))
-        if not agent.visible_regions[nr][nc]
-    ]
-
-    #if there are no newly revealed cells, then information gained is 0.0
-    if not newly_visible:
-        return 0.0
-
-    #get the remaining rows that do not have a queen placed yet
-    remaining_rows = [
-        row for row in range(agent.N)
-        if 1 not in agent.queen_grid[row]
-    ]
-
-    #calculate the number of safe placements in each remaining row and column
-    row_domain_sizes = {
-        row: sum(
-            1 for column in range(agent.N)
-            if agent.is_safe(row, column)
-        )
-        for row in remaining_rows
-    }
-    column_domain_sizes = {
-        column: sum(
-            1 for row in remaining_rows
-            if agent.is_safe(row, column)
-        )
-        for column in range(agent.N)
-    }
-
-    #if there are no remaining rows, then the information gained is the number of newly revealed cells divided by 9 because the maximum number of newly revealed cells is 9 (the 3x3 neighborhood)
-    if not remaining_rows:
-        return len(newly_visible) / 9
-
-    #calculate the pressure from each newly visible cell, which is a measure of how much the newly revealed information reduces the remaining row and column domains
-    pressure_total = 0.0
-
-    #calculate the pressure from each newly visible cell
-    for nr, nc in newly_visible:
-        row_slack = row_domain_sizes.get(nr, 0) / agent.N
-        column_slack = column_domain_sizes[nc] / len(remaining_rows)
-        geometric_slack = (row_slack * column_slack) ** 0.5
-        pressure_total += 1.0 - geometric_slack
-
-    #return the average pressure across the newly revealed cells, normalized by 9 (the maximum number of newly revealed cells)
-    return pressure_total / 9
-
 def heuristic(agent: SolverAgent, r: int, c: int, mode: str = "combined") -> dict:
     """
     Evaluate a candidate using only currently known observations.
     """
 
-    info_gained = 0
     feasible_counts = []
     min_feasible = 0
     average_future_options = 0.0
     is_completable = True
-
-    if mode in ("information", "combined"):
-        info_gained = evaluate_information_usefulness(agent, r, c)
 
     if mode in ("safety", "combined"):
 
@@ -422,8 +359,8 @@ def heuristic(agent: SolverAgent, r: int, c: int, mode: str = "combined") -> dic
         )
 
     return{
-        "information_gained": info_gained,
         "minimum_future_options": min_feasible,
+        "information_gained": agent.information_gained_count(r, c) / 9,
         "average_future_options": average_future_options,
         "is_completable": is_completable
     }  
