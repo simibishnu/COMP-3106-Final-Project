@@ -141,16 +141,16 @@ def candidate_sort_key(scores: dict, mode: str) -> tuple:
         return (
             scores["is_completable"],
             scores["information_gained"],
-            scores["minimum_future_options"],
-            #scores.get("average_future_options", 0.0),
+            #scores["minimum_future_options"],
+            scores.get("average_future_options", 0.0),
         )
 
     # In "safety" mode, prioritize candidates that maintain a feasible completion
     if mode == "safety":
         return (
             scores["is_completable"],
-            scores["minimum_future_options"],
-            #scores.get("average_future_options", 0.0),
+            #scores["minimum_future_options"],
+            scores.get("average_future_options", 0.0),
         )
     # In "information" mode, prioritize candidates that reveal more information
     return (scores["information_gained"],)
@@ -346,22 +346,22 @@ def heuristic(agent: SolverAgent, r: int, c: int, mode: str = "combined") -> dic
     """
 
     feasible_counts = []
-    min_feasible = 0
-    #average_future_options = 0.0
+    #min_feasible = 0
+    average_future_options = 0.0
     is_completable = True
 
     if mode in ("safety", "combined"):
 
         total_feasible, min_feasible, feasible_counts, is_completable = evaluate_safety(agent, r, c)
         remaining_rows = len(feasible_counts)
-        #average_future_options = (
-        #    total_feasible / remaining_rows if remaining_rows else 0.0
-        #)
+        average_future_options = (
+            total_feasible / remaining_rows if remaining_rows else 0.0
+        )
 
     return{
-        "minimum_future_options": min_feasible,
+        #"minimum_future_options": min_feasible,
         "information_gained": agent.information_gained_count(r, c) / 9,
-        #"average_future_options": average_future_options,
+        "average_future_options": average_future_options,
         "is_completable": is_completable
     }  
         
