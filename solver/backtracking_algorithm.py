@@ -141,7 +141,6 @@ def candidate_sort_key(scores: dict, mode: str) -> tuple:
         return (
             scores["is_completable"],
             scores["information_gained"],
-            #scores["minimum_future_options"],
             scores.get("average_future_options", 0.0),
         )
 
@@ -149,7 +148,6 @@ def candidate_sort_key(scores: dict, mode: str) -> tuple:
     if mode == "safety":
         return (
             scores["is_completable"],
-            #scores["minimum_future_options"],
             scores.get("average_future_options", 0.0),
         )
     # In "information" mode, prioritize candidates that reveal more information
@@ -305,7 +303,6 @@ def evaluate_safety(
 
     Return:
         total_feasible: Total feasible placements across remaining rows.
-        min_feasible: Min feasible placements in any remaining row
         feasible_counts: num of feasible placements per remaining row
         is_completable: Whether a feasible completion exists for the remaining rows
     """
@@ -336,9 +333,8 @@ def evaluate_safety(
         feasible_counts.append(count)
 
     total_feasible = sum(feasible_counts)
-    min_feasible = min(feasible_counts, default=0)
 
-    return total_feasible, min_feasible, feasible_counts, is_completable
+    return total_feasible, feasible_counts, is_completable
 
 def heuristic(agent: SolverAgent, r: int, c: int, mode: str = "combined") -> dict:
     """
@@ -346,20 +342,18 @@ def heuristic(agent: SolverAgent, r: int, c: int, mode: str = "combined") -> dic
     """
 
     feasible_counts = []
-    #min_feasible = 0
     average_future_options = 0.0
     is_completable = True
 
     if mode in ("safety", "combined"):
 
-        total_feasible, min_feasible, feasible_counts, is_completable = evaluate_safety(agent, r, c)
+        total_feasible, feasible_counts, is_completable = evaluate_safety(agent, r, c)
         remaining_rows = len(feasible_counts)
         average_future_options = (
             total_feasible / remaining_rows if remaining_rows else 0.0
         )
 
     return{
-        #"minimum_future_options": min_feasible,
         "information_gained": agent.information_gained_count(r, c) / 9,
         "average_future_options": average_future_options,
         "is_completable": is_completable
