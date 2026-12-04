@@ -47,53 +47,20 @@ def select_next_row(agent: SolverAgent) -> tuple[int, list[tuple[int, int]]]:
 
     return selected_row, candidates
 
-def has_feasible_completion(agent: SolverAgent) -> bool:
+def has_feasible_completion(
+    N: int,
+    queen_grid: list[list[int]],
+    observed_regions: list[list[int]],
+) -> bool:
     """
-    Check whether remaining rows can be assigned distinct safe columns.
-    Used to prune branches in the backtracking search.
+    Checks whether remaining rows can be assigned distinct safe columns for a given state.
+    Also used to prune branches in the backtracking search.
     Returns True if a feasible completion exists, False otherwise.
     """
-    row_domains = []
-
-    for r in range(agent.N):
-        if 1 in agent.queen_grid[r]:
-            continue
-
-        safe_columns = [
-            c for c in range(agent.N) if agent.is_safe(r, c)
-        ]
-        if not safe_columns:
-            return False
-        row_domains.append((r, safe_columns))
-
-    domains_by_row = dict(row_domains)
-    matched_rows_by_column = {}
-
-    def assign_column(row: int, visited_columns: set[int]) -> bool:
-        for column in domains_by_row[row]:
-            if column in visited_columns:
-                continue
-            visited_columns.add(column)
-
-            matched_row = matched_rows_by_column.get(column)
-            if matched_row is None or assign_column(matched_row, visited_columns):
-                matched_rows_by_column[column] = row
-                return True
-
+    regions = [observed_regions[r][c] for r in range(N) for c in range(N) if queen_grid[r][c] == 1 and observed_regions[r][c] != SolverAgent.UNKNOWN]
+    if len(regions) != len(set(regions)):
         return False
 
-    for row, _ in sorted(row_domains, key=lambda item: len(item[1])):
-        if not assign_column(row, set()):
-            return False
-
-    return True
-
-def has_feasible_completion_with_state(N: int, queen_grid: list[list[int]], observed_regions: list[list[int]]) -> bool:
-    """
-    Check whether remaining rows can be assigned distinct safe columns, given an explicit simulated queen grid and view.
-    Used while evaluating the safety of a candidate placement without modifying the agent's actual state.
-    Returns True if a feasible completion exists, False otherwise.
-    """
     row_domains = []
 
     for r in range(N):
@@ -101,7 +68,7 @@ def has_feasible_completion_with_state(N: int, queen_grid: list[list[int]], obse
             continue
 
         safe_columns = [
-            c for c in range(N) 
+            c for c in range(N)
             if is_safe_with_state(N, queen_grid, observed_regions, r, c)
         ]
         if not safe_columns:
@@ -159,6 +126,8 @@ def solve_puzzle(
     mode="combined",
     stats=None,
     on_step: Callable[[str, tuple[int, int], list[list[int]], int, int], None] | None = None,
+    on_trace: Callable[[dict], None] | None = None,
+    _trace_context: dict | None = None,
 ):
     """
     The main backtracking search function. Recursively attempts to place queens on the board, exploring candidates based on the selected heuristic mode.
@@ -171,6 +140,24 @@ def solve_puzzle(
             board = [row[:] for row in agent.queen_grid]
             metrics = agent.get_metrics()
             on_step(action, (r, c), board, metrics["total_placements"], metrics["total_removals"])
+
+    def report_trace(event: str, **details) -> None:
+        if on_trace is not None:
+            on_trace({
+                "event": event,
+                "node_id": node_id,
+                "depth": sum(row.count(1) for row in agent.queen_grid),
+                "queen_grid": [row[:] for row in agent.queen_grid],
+                "observed_regions": [row[:] for row in agent.observed_regions],
+                **details,
+            })
+
+    node_id = None
+    if on_trace is not None:
+        if _trace_context is None:
+            _trace_context = {"next_node_id": 0}
+        node_id = _trace_context["next_node_id"]
+        _trace_context["next_node_id"] += 1
 
     #stats dictionary
     if stats is None:
@@ -192,18 +179,21 @@ def solve_puzzle(
     
     # Check whether a valid solution has been found
     if env.is_solved():
+        report_trace("terminal", outcome="solved")
         return True
 
     if queens == agent.num_regions:
         stats["unsuccessful_states"] += 1
+        report_trace("terminal", outcome="all_queens_placed_but_invalid")
         return False
 
     # Select an unoccupied row with the fewest
     # currently feasible candidate cells
-    _, candidates = select_next_row(agent)
+    selected_row, candidates = select_next_row(agent)
 
     if not candidates:
         stats["unsuccessful_states"]+=1
+        report_trace("decision", selected_row=selected_row, candidates=[], outcome="dead_end")
         return False
 
     scored_candidates   =  []
@@ -223,35 +213,94 @@ def solve_puzzle(
         reverse=True
     )
 
-    for scores, (r, c) in scored_candidates:
+    report_trace(
+        "decision",
+        selected_row=selected_row,
+        candidates=[
+            {
+                "rank": rank,
+                "cell": [r, c],
+                "scores": scores.copy(),
+                "sort_key": list(candidate_sort_key(scores, mode)),
+            }
+            for rank, (scores, (r, c)) in enumerate(scored_candidates, start=1)
+        ],
+    )
+
+    for rank, (scores, (r, c)) in enumerate(scored_candidates, start=1):
 
         # Knowledge may have changed since candidates
         # were generated, so check safety again
-        if not agent.is_safe(r, c) or not scores.get("is_completable", True):
+        if not agent.is_safe(r, c):
+            report_trace("candidate_result", rank=rank, cell=[r, c], outcome="skipped_no_longer_safe")
+            continue
+        if not scores.get("is_completable", True):
+            report_trace("candidate_result", rank=rank, cell=[r, c], outcome="skipped_predicted_infeasible")
             continue
 
         # Execute placement and receive observations
         env.place_queen(r, c)
         notify_step("place", r, c)
+        placed_board = [row[:] for row in agent.queen_grid]
+        placed_observations = [row[:] for row in agent.observed_regions]
 
         # Check whether a completion is still possible
-        if has_feasible_completion(agent):
+        feasible = has_feasible_completion(
+            agent.N,
+            agent.queen_grid,
+            agent.observed_regions,
+        )
+        if feasible:
 
             # Recursively continue searching
-            if solve_puzzle(agent, env, mode, stats, on_step):
+            child_node_id = (
+                _trace_context["next_node_id"] if _trace_context is not None else None
+            )
+            if solve_puzzle(
+                agent,
+                env,
+                mode,
+                stats,
+                on_step,
+                on_trace,
+                _trace_context,
+            ):
+                report_trace(
+                    "candidate_result",
+                    rank=rank,
+                    cell=[r, c],
+                    outcome="solved",
+                    feasible_after_placement=True,
+                    child_node_id=child_node_id,
+                    post_placement_queen_grid=placed_board,
+                    post_placement_observed_regions=placed_observations,
+                )
                 return True
             else:
                 stats["branches_failed"] += 1
+                outcome = "subtree_failed"
 
         else:
             stats["branches_pruned"] +=1
+            outcome = "pruned_no_feasible_completion"
 
         # Dead end: reverse the previous placement
         env.remove_queen(r, c)
         notify_step("remove", r, c)
+        report_trace(
+            "candidate_result",
+            rank=rank,
+            cell=[r, c],
+            outcome=outcome,
+            feasible_after_placement=feasible,
+            child_node_id=child_node_id if feasible else None,
+            post_placement_queen_grid=placed_board,
+            post_placement_observed_regions=placed_observations,
+        )
 
     # All candidates have been exhausted
     stats["unsuccessful_states"] += 1   
+    report_trace("terminal", outcome="all_candidates_exhausted")
     return False
 
 def is_safe_with_state(
@@ -311,7 +360,11 @@ def evaluate_safety(
     trial_queen_grid[r][c] = 1
     trial_observed = [row[:] for row in agent.observed_regions]
 
-    is_completable = has_feasible_completion_with_state(agent.N, trial_queen_grid, trial_observed)
+    is_completable = has_feasible_completion(
+        agent.N,
+        trial_queen_grid,
+        trial_observed,
+    )
 
     feasible_counts = []
 

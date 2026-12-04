@@ -19,7 +19,8 @@ class BacktrackingAlgorithmTests(unittest.TestCase):
         solved = solve_puzzle(
             agent,
             environment,
-            on_step=lambda action, position, board: steps.append(
+            mode="information",
+            on_step=lambda action, position, board, placements, removals: steps.append(
                 (action, position, board)
             ),
         )

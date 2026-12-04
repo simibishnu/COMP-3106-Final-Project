@@ -59,7 +59,6 @@ def run_experiment(problem_paths, mode):
             "removals": metrics["total_removals"],
             "total_moves": metrics["total_moves"],
             "information_revealed": information_revealed,
-            "information_efficiency": (information_revealed) / metrics["total_placements"] if metrics["total_placements"] > 0 else 0,
             "candidate_evaluations": stats["candidate_evaluations"],
             "branches_pruned": stats["branches_pruned"],
             "branches_failed": stats["branches_failed"],
