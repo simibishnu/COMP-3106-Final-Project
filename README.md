@@ -3,9 +3,9 @@ Partially Observable LinkedIn Queens Solver
 
 ## To run visualization
 Command to run from repository root:
-python visualize_solver.py {puzzle_num} --delay {delay}
+python visualize_solver.py {puzzle_num} --delay {delay} --heuristic {heuristic}
 
-If no arguments are given then by default the puzzle id is 170 and delay is 0.25
+If no arguments are given then by default the puzzle id is 170, delay is 0.25, and heuristic is combined
 
 --delay 0 gives the fastest playback of the puzzle solving algorithm
 
