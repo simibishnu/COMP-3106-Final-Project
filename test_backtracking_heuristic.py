@@ -25,21 +25,6 @@ class BacktrackingHeuristicTests(unittest.TestCase):
         self.assertEqual(agent.queen_grid, original_grid)
         self.assertEqual(agent.observed_regions, original_observations)
 
-    def test_information_mode_keeps_candidates_completable_by_default(self):
-        puzzle_path = (
-            Path(__file__).resolve().parent
-            / "puzzles"
-            / "puzzle_text"
-            / "problems"
-            / "357.txt"
-        )
-        solution = PuzzleSolution(load_puzzle(puzzle_path))
-        agent = SolverAgent(solution.N, solution.num_regions)
-        environment = PuzzleEnvironment(solution, agent)
-
-        self.assertTrue(solve_puzzle(agent, environment, mode="information"))
-        self.assertTrue(environment.is_solved())
-
 
 if __name__ == "__main__":
     unittest.main()

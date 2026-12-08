@@ -164,6 +164,7 @@ def solve_puzzle(
         stats = {
             "recursive_calls": 0,
             "candidate_evaluations": 0,
+            "candidates_skipped_predicted_infeasible": 0,
             "branches_pruned": 0,
             "branches_failed": 0,
             "max_depth": 0,
@@ -235,6 +236,7 @@ def solve_puzzle(
             report_trace("candidate_result", rank=rank, cell=[r, c], outcome="skipped_no_longer_safe")
             continue
         if not scores.get("is_completable", True):
+            stats["candidates_skipped_predicted_infeasible"] += 1
             report_trace("candidate_result", rank=rank, cell=[r, c], outcome="skipped_predicted_infeasible")
             continue
 
@@ -392,6 +394,10 @@ def evaluate_safety(
 def heuristic(agent: SolverAgent, r: int, c: int, mode: str = "combined") -> dict:
     """
     Evaluate a candidate using only currently known observations.
+    Return a dictionary of scores for the candidate, which can be used to prioritize candidates in the backtracking search.
+    information_gained: The number of new regions revealed by placing a queen at (r, c).
+    average_future_options: The average number of feasible placements for the remaining rows after placing a queen at (r, c).
+    is_completable: Whether a feasible completion exists for the remaining rows after placing a queen at (r, c).
     """
 
     feasible_counts = []

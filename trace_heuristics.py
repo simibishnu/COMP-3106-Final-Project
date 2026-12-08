@@ -27,6 +27,7 @@ def run_trace(puzzle_id: int, mode: str, output_dir: Path) -> Path:
     stats = {
         "recursive_calls": 0,
         "candidate_evaluations": 0,
+        "candidates_skipped_predicted_infeasible": 0,
         "branches_pruned": 0,
         "branches_failed": 0,
         "max_depth": 0,

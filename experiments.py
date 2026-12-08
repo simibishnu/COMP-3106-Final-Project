@@ -1,7 +1,8 @@
+import argparse
 from pathlib import Path
 
 from env.env import PuzzleEnvironment, PuzzleSolution, SolverAgent
-from parser.parser import load_puzzle
+from parser.parser import load_answer, load_puzzle
 from solver.backtracking_algorithm import solve_puzzle
 
 import time
@@ -31,6 +32,7 @@ def run_experiment(problem_paths, mode):
         stats = {
             "recursive_calls": 0,
             "candidate_evaluations": 0,
+            "candidates_skipped_predicted_infeasible": 0,
             "branches_pruned": 0,
             "branches_failed": 0,
             "max_depth": 0,
@@ -60,6 +62,9 @@ def run_experiment(problem_paths, mode):
             "total_moves": metrics["total_moves"],
             "information_revealed": information_revealed,
             "candidate_evaluations": stats["candidate_evaluations"],
+            "candidates_skipped_predicted_infeasible": stats[
+                "candidates_skipped_predicted_infeasible"
+            ],
             "branches_pruned": stats["branches_pruned"],
             "branches_failed": stats["branches_failed"],
             "max_depth": stats["max_depth"],
@@ -113,6 +118,10 @@ def calculate_summary_metrics(total, solved_count, puzzle_results):
         "avg_candidate_evaluations": statistics.mean(
             r["candidate_evaluations"] for r in puzzle_results
         ),
+        "avg_candidates_skipped_predicted_infeasible": statistics.mean(
+            r["candidates_skipped_predicted_infeasible"]
+            for r in puzzle_results
+        ),
         "avg_branches_pruned": statistics.mean(
             r["branches_pruned"] for r in puzzle_results
         ),
@@ -161,6 +170,58 @@ def save_heuristic_summary_to_csv(results, filename):
         summary.append(mode_summary)
 
     save_results_to_csv(summary, filename)
+
+def has_first_row_corner_queen(answer_grid):
+    if not answer_grid:
+        raise ValueError("Answer grid must not be empty.")
+
+    n = len(answer_grid)
+    if any(len(row) != n for row in answer_grid):
+        raise ValueError("Answer grid must be square.")
+
+    return answer_grid[0][0] == 1 or answer_grid[0][n - 1] == 1
+
+
+def select_first_row_corner_puzzles(problem_paths):
+    selected_paths = []
+    selection_rows = []
+
+    for problem_path in problem_paths:
+        answer_path = ANSWERS_DIR / problem_path.name
+        if not answer_path.is_file():
+            raise FileNotFoundError(f"Answer file not found: {answer_path}")
+
+        answer_grid = load_answer(answer_path)
+        n = len(answer_grid)
+        if has_first_row_corner_queen(answer_grid):
+            selected_paths.append(problem_path)
+            selection_rows.append({
+                "puzzle": problem_path.stem,
+                "first_row_queen_column": (
+                    1 if answer_grid[0][0] == 1 else n
+                ),
+            })
+
+    return selected_paths, selection_rows
+
+
+def check_corner_hypothesis(problem_paths, output_dir):
+    corner_paths, selection_rows = select_first_row_corner_puzzles(problem_paths)
+    if not corner_paths:
+        raise ValueError("No puzzles have a first-row queen in a corner column.")
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    save_results_to_csv(selection_rows, output_dir / "selected_puzzles.csv")
+    puzzle_ids = ", ".join(path.stem for path in corner_paths)
+
+    corner_results = run_heuristic_experiments(corner_paths)
+    for mode, puzzle_results in corner_results.items():
+        corner_results_filename = output_dir / f"{mode}_results.csv"
+        save_results_to_csv(puzzle_results, corner_results_filename)
+
+    corner_summary_filename = output_dir / "heuristic_summary.csv"
+    save_heuristic_summary_to_csv(corner_results, corner_summary_filename)
+
 
 def main():
     heuristic_results = run_heuristic_experiments(problem_paths)
