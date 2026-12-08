@@ -141,6 +141,7 @@ def solve_puzzle(
             metrics = agent.get_metrics()
             on_step(action, (r, c), board, metrics["total_placements"], metrics["total_removals"])
 
+    #for the trace report 
     def report_trace(event: str, **details) -> None:
         if on_trace is not None:
             on_trace({
@@ -203,12 +204,15 @@ def solve_puzzle(
         stats["candidate_evaluations"]+=1
         
         start = time.perf_counter()
+        
+        #calculate scores for the candidate based on the selected heuristic mode
         scores = heuristic(agent, r, c, mode)
+        
         stats["heuristic_time"]+=time.perf_counter() - start
         
         scored_candidates.append((scores, (r, c)))
 
-    # Explore promising placements first
+    #Explore promising placements first
     scored_candidates.sort(
         key=lambda item: candidate_sort_key(item[0], mode),
         reverse=True
