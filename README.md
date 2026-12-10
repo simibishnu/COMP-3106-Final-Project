@@ -27,7 +27,11 @@ python trace_heuristics.py 170 --output-dir path/to/traces
 
 Find the first shared board/observation state where two modes rank candidates
 differently:
+```text
+python compare_traces.py {path to one mode's trace} {path to another mode's trace}
+```
 
+For example:
 ```text
 python compare_traces.py results/traces/puzzle_170_information.jsonl results/traces/puzzle_170_combined.jsonl
 ```
