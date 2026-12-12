@@ -24,9 +24,23 @@ By default, three JSONL traces are written to `results/traces/`, one per mode. T
 python trace_heuristics.py 170 --output-dir path/to/traces
 ```
 
-To compare the complete search trees and list every shared state where the candidate orders differ, create a full-path report using visualize_trace_paths. Must include the correct path to the traces of two strategies and the output directory. 
+Find the first shared board/observation state where two modes rank candidates
+differently:
+```text
+python compare_traces.py {path to one mode's trace} {path to another mode's trace}
+```
 
-For example, this will create a report that compares the search-trees between the information and combined searches on puzzle 170:
+For example:
+```text
+python compare_traces.py results/traces/puzzle_170_information.jsonl results/traces/puzzle_170_combined.jsonl
+```
+
+Use `--divergence N` to inspect the Nth shared decision state with a different
+candidate order. For example, `--divergence 3` selects the third such state.
+The default is `1`.
+
+Create an HTML view of that first difference, including the observed board,
+ranked candidate cells, score components, and candidate outcomes:
 
 ```text
 python visualize_trace_paths.py results/traces/170/puzzle_170_information.jsonl results/traces/170/puzzle_170_combined.jsonl results/traces/170/puzzle_170_full_paths_info_vs_combined.html
