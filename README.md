@@ -24,10 +24,7 @@ By default, three JSONL traces are written to `results/traces/`, one per mode. T
 python trace_heuristics.py 170 --output-dir path/to/traces
 ```
 
-Create an HTML view of that first difference, including the observed board,
-ranked candidate cells, score components, and candidate outcomes. Must include the paths to the traces and the output path. 
-
-For example, to create a trace that compares info-only's search tree and combined's search-tree on puzzle 170, run:
+Then from these traces, you can create an a full HTML report that compares two search trees. For example, to create a report that compares info-only's search tree and combined's search-tree on puzzle 170, run:
 
 ```text
 python visualize_trace_paths.py results/traces/170/puzzle_170_information.jsonl results/traces/170/puzzle_170_combined.jsonl results/traces/170/puzzle_170_full_paths_info_vs_combined.html
