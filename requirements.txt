@@ -1,0 +1,5 @@
+Pillow (PIL) is used for opening, drawing, and displaying puzzle images in visualize_solver.py
+
+To install: pip install pillow
+
+The solver, experiments, and trace paths, only use Python standard-library modules and should require no external installations.

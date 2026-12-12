@@ -8,6 +8,12 @@ from parser.parser import load_puzzle
 from solver.backtracking_algorithm import solve_puzzle
 
 
+"""
+
+Runs the solver on a specified puzzle using all three modes and writes the full search path with all decisions for each in JSONL format.
+
+"""
+
 PROJECT_ROOT = Path(__file__).resolve().parent
 PROBLEMS_DIR = PROJECT_ROOT / "puzzles" / "puzzle_text" / "problems"
 

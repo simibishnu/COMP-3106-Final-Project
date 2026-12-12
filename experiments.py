@@ -1,4 +1,3 @@
-import argparse
 from pathlib import Path
 
 from env.env import PuzzleEnvironment, PuzzleSolution, SolverAgent
@@ -8,6 +7,14 @@ from solver.backtracking_algorithm import solve_puzzle
 import time
 import csv
 import statistics
+
+"""
+
+Runs quantative experiments. 
+main() runs all puzzles with the three heuristic modes and stores them in the results folder. 
+check_corner_hypothesis() was also implemented to run the heuristic strategies on puzzles with a first row queen in a corner column.
+
+"""
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 PROBLEMS_DIR = PROJECT_ROOT / "puzzles" / "puzzle_text" / "problems"
@@ -212,7 +219,7 @@ def check_corner_hypothesis(problem_paths, output_dir):
 
     output_dir.mkdir(parents=True, exist_ok=True)
     save_results_to_csv(selection_rows, output_dir / "selected_puzzles.csv")
-    puzzle_ids = ", ".join(path.stem for path in corner_paths)
+    ", ".join(path.stem for path in corner_paths)
 
     corner_results = run_heuristic_experiments(corner_paths)
     for mode, puzzle_results in corner_results.items():
@@ -235,3 +242,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    #check_corner_hypothesis(problem_paths, RESULTS_DIR)

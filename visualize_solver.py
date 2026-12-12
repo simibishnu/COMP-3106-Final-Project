@@ -8,6 +8,13 @@ from env.env import PuzzleEnvironment, PuzzleSolution, SolverAgent
 from parser.parser import load_puzzle
 from solver.backtracking_algorithm import solve_puzzle
 
+"""
+
+Shows a visulization of the solver agent solving a specified puzzle. Requires a puzzle number, time delay, and heuristic mode to run.
+By default, if no arguments are provided, then it will run puzzle 170 with the combined heuristic and a delay of 0.25.
+
+"""
+
 PROJECT_ROOT = Path(__file__).resolve().parent
 QUEEN_PATH = PROJECT_ROOT / "queenimg.png"
 

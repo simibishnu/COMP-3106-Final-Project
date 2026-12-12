@@ -6,6 +6,9 @@ from pathlib import Path
 
 from compare_traces import find_divergences
 
+"""
+Creates a full-path HTML report using the traces created by trace_heuristics. Needs the path to two traces created by trace_heuristics.
+"""
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
